@@ -1,0 +1,42 @@
+---
+# Rulebook: Forward webhook events to Automation Orchestrator
+#
+# Listens for incoming webhook events on port 5000 and triggers
+# an AO EDA webhook endpoint using service account credentials.
+#
+# Required environment variables or extra vars:
+#   ao_base_url:      AO base URL (e.g. https://nexus.example.com)
+#   ao_webhook_path:  webhook path slug from the AO trigger config
+#   ao_client_id:     service account client ID (nx_sa_...)
+#   ao_client_secret: service account client secret
+#
+# Usage:
+#   ansible-rulebook --rulebook eda-rulebook-ao-trigger.yml \
+#     -e ao_base_url=https://localhost:8000 \
+#     -e ao_webhook_path=my-eda-trigger \
+#     -e ao_client_id=nx_sa_abc123 \
+#     -e ao_client_secret=<secret>
+
+- name: Forward events to Automation Orchestrator
+  hosts: all
+  sources:
+    - ansible.eda.webhook:
+        host: 0.0.0.0
+        port: 5000
+
+  rules:
+    - name: Forward all webhook events to AO
+      condition: event.payload is defined
+      action:
+        run_job_template:
+          name: "Trigger AO EDA Webhook"
+          organization: Default
+          job_args:
+            extra_vars:
+              ao_base_url: "{{ ao_base_url }}"
+              ao_webhook_path: "{{ ao_webhook_path }}"
+              ao_client_id: "{{ ao_client_id }}"
+              ao_client_secret: "{{ ao_client_secret }}"
+              alert_name: "{{ event.payload.alert_name | default('unknown') }}"
+              instance: "{{ event.payload.instance | default('unknown') }}"
+              severity: "{{ event.payload.severity | default('info') }}"
