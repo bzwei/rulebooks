@@ -3,7 +3,7 @@
 #
 # Called as a rulebook action to fire an AO EDA trigger endpoint.
 # Obtains an OAuth token via client credentials, then POSTs the
-# event payload to the webhook.
+# entire event payload (as-is) to the webhook.
 #
 # Usage:
 #   ansible-playbook eda-trigger-webhook.yml \
@@ -11,9 +11,7 @@
 #     -e ao_webhook_path=my-eda-trigger \
 #     -e ao_client_id=nx_sa_abc123 \
 #     -e ao_client_secret=<secret> \
-#     -e alert_name=high_cpu \
-#     -e instance=web-server-01 \
-#     -e severity=critical
+#     -e '{"event_payload": {"alert_name": "high_cpu", "instance": "web-server-01"}}'
 
 - name: Trigger AO EDA webhook
   hosts: localhost
@@ -25,9 +23,7 @@
     ao_webhook_path: ""
     ao_client_id: ""
     ao_client_secret: ""
-    alert_name: "test_alert"
-    instance: "localhost"
-    severity: "info"
+    event_payload: {}
 
   tasks:
     - name: Obtain OAuth token from Automation Orchestrator
@@ -40,7 +36,7 @@
           client_id: "{{ ao_client_id }}"
           client_secret: "{{ ao_client_secret }}"
         status_code: 200
-        validate_certs: false
+        validate_certs: "{{ ao_validate_certs | default(true) }}"
       register: token_response
 
     - name: Post event payload to AO EDA trigger endpoint
@@ -51,14 +47,9 @@
         headers:
           Authorization: "Bearer {{ token_response.json.access_token }}"
           Content-Type: application/json
-        body:
-          event: "{{ alert_name }}"
-          payload:
-            instance: "{{ instance }}"
-            severity: "{{ severity }}"
-            timestamp: "{{ ansible_date_time.iso8601 | default(omit) }}"
+        body: "{{ event_payload }}"
         status_code: 202
-        validate_certs: false
+        validate_certs: "{{ ao_validate_certs | default(true) }}"
       register: webhook_response
 
     - name: Display execution ID
