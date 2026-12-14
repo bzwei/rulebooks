@@ -1,0 +1,8 @@
+---
+- name: Intentional AAP job failure test
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Fail with a clear diagnostic message
+      ansible.builtin.fail:
+        msg: "Intentional failure for the Syntara AAP job error-reporting test."
