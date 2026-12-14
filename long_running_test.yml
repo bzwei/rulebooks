@@ -1,0 +1,14 @@
+---
+- name: Long running AAP job test
+  hosts: all
+  gather_facts: false
+  vars:
+    sleep_seconds: 300
+  tasks:
+    - name: Keep the Controller job active
+      ansible.builtin.pause:
+        seconds: "{{ sleep_seconds | int }}"
+
+    - name: Report successful completion
+      ansible.builtin.debug:
+        msg: "Long running test completed after {{ sleep_seconds }} seconds."
